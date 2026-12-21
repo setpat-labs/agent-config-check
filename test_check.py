@@ -1,6 +1,7 @@
 """Black-box tests, including the process exit status and both output streams."""
 
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -47,6 +48,29 @@ class CheckTests(unittest.TestCase):
             "UNKNOWN_DEPARTMENT $.agents[0].department",
             "MISSING $.agents[1].department",
         ])
+
+    def test_documented_false_positive_and_rename(self):
+        self.file = self.file.with_name(self.marker + " équipe.json")
+        department = self.config["departments"][0]
+        agents = self.config["agents"]
+        department["id"] = "token-counter"
+        for agent in agents:
+            agent["department"] = "token-counter"
+
+        self.assertEqual(self.check_data(self.config), ["POSSIBLE_SECRET $"])
+
+        department["id"] = "usage-counter"
+        for agent in agents:
+            agent["department"] = "usage-counter"
+
+        self.assertEqual(self.check_data(self.config, status=0), [])
+
+    def test_readme_language_links(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for language, heading in (("English", "Quickstart"), ("Deutsch", "Kurzstart")):
+            with self.subTest(language=language):
+                self.assertIn(f"## {heading}", readme.splitlines())
+                self.assertIn(f"[{language} · {heading}](#{heading.lower()})", readme)
 
     def test_many_agents_can_share_a_department(self):
         self.config["agents"][1]["department"] = "lilac"
@@ -134,6 +158,11 @@ class CheckTests(unittest.TestCase):
     def test_missing_and_directory(self):
         for path in (self.file, self.file.parent):
             self.assertEqual(self.run_cli(path, status=2), ["FILE_ERROR"])
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "named FIFO creation requires os.mkfifo")
+    def test_named_fifo_is_rejected_without_a_writer(self):
+        os.mkfifo(self.file)
+        self.assertEqual(self.run_cli(self.file, status=2), ["FILE_ERROR"])
 
     def test_usage(self):
         for args in ([], ["--" + self.marker], [self.file, self.marker]):
