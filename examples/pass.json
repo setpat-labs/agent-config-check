@@ -1,0 +1,11 @@
+{
+  "defaults": {"read_only": true, "require_approval": true},
+  "departments": [
+    {"id": "lilac", "chat": "#lilac-desk"},
+    {"id": "cobalt", "chat": "#cobalt-desk"}
+  ],
+  "agents": [
+    {"id": "atlas", "department": "lilac"},
+    {"id": "quill", "department": "cobalt"}
+  ]
+}
